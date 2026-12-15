@@ -1,6 +1,6 @@
 export type TierMode = 'all' | 'tier1' | 'tier2' | 'tier3' | 'tier4';
 
-export type NavTab = 'simulator' | 'screening' | 'archetypes' | 'math' | 'assumptions';
+export type NavTab = 'simulator' | 'map' | 'screening' | 'archetypes' | 'math' | 'assumptions';
 
 export type SpatialViewMode = '3d' | 'split' | 'plan' | 'elevation';
 
@@ -211,4 +211,40 @@ export interface AssumptionItem {
   formulaOrValue: string;
   rationale: string;
   revisitPlan: string;
+}
+
+export interface BridgeElementFinding {
+  element: string;
+  material: 'Steel' | 'Concrete' | 'Composite' | 'Asphalt' | 'Cable/Polymer' | 'Other';
+  fireVulnerability: 'Critical' | 'High' | 'Moderate' | 'Low';
+  screeningThresholdC: number;
+  estimatedDistanceM: number;
+  visualEvidence: string;
+}
+
+export interface BridgeInspectionResult {
+  bridgeType: string;
+  viewPerspective: 'on-deck' | 'under-deck' | 'approach' | 'side-elevation' | 'non-bridge';
+  recommendedArchetype: 'truss' | 'igirder' | 'boxgirder';
+  recommendedFirePosition: FirePosition;
+  estimatedLanes: number;
+  estimatedDeckWidthM: number;
+  estimatedClearanceM: number;
+  estimatedDeckElevationM: number;
+  estimatedRoughnessZ0: number;
+  hasOverheadStructure: boolean;
+  confidence: 'High' | 'Medium' | 'Low';
+  fireRiskSummary: string;
+  detectedElements: BridgeElementFinding[];
+  capturedImages: Array<{
+    label: string;
+    dataUrl: string;
+    heading: number;
+    pitch: number;
+    fov: number;
+  }>;
+  analyzedAtIso: string;
+  inspectedLat: number;
+  inspectedLng: number;
+  inspectedName: string;
 }

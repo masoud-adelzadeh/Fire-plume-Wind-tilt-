@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CloudDownload, Pause, Play, RefreshCw } from 'lucide-react';
+import { CloudDownload, MapPin, Pause, Play, RefreshCw } from 'lucide-react';
 import {
   BRIDGE_LANE_OPTIONS,
   derivePoolDiameterM,
@@ -30,6 +30,7 @@ interface ControlSidebarProps {
   onTogglePlay: () => void;
   onReseed: () => void;
   deckMeanWindMs: number;
+  onOpenMapTab: () => void;
 }
 
 interface SliderFieldProps {
@@ -86,6 +87,7 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
   onTogglePlay,
   onReseed,
   deckMeanWindMs,
+  onOpenMapTab,
 }) => {
   const [fetchingClimate, setFetchingClimate] = useState(false);
   const [climateMessage, setClimateMessage] = useState<string | null>(null);
@@ -202,6 +204,9 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
               onChange={(e) => handlePresetSelect(e.target.value)}
               className="w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-medium text-slate-900 focus:border-blue-600 focus:outline-none"
             >
+              {!LOCATION_PRESETS.some((p) => p.id === windParams.locationId) && (
+                <option value={windParams.locationId}>{windParams.locationLabel}</option>
+              )}
               {LOCATION_PRESETS.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -209,6 +214,15 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
               ))}
             </select>
           </div>
+
+          <button
+            type="button"
+            onClick={onOpenMapTab}
+            className="flex w-full items-center justify-center gap-2 rounded-md border border-blue-200 bg-blue-50/70 px-3 py-2 text-xs font-medium text-blue-800 transition-colors hover:bg-blue-100/80"
+          >
+            <MapPin className="h-3.5 w-3.5 text-blue-600" />
+            Inspect Bridge on Map & Street View
+          </button>
 
           {/* Coordinates + Historical ERA5 Fetch */}
           <div className="grid grid-cols-2 gap-2">

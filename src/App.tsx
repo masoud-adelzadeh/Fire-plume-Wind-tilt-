@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArchetypesView } from './components/ArchetypesView';
 import { AssumptionsView } from './components/AssumptionsView';
+import { BridgeMapStreetView } from './components/BridgeMapStreetView';
 import { ControlSidebar } from './components/ControlSidebar';
 import { DesignScreeningView } from './components/DesignScreeningView';
 import { MathBasisView } from './components/MathBasisView';
@@ -11,6 +12,7 @@ import { buildFullGridTimeHistoryCsv } from './engine/grid3dModel';
 import { runFullSimulation } from './engine/plumeAstModel';
 import { FIRE_PRESETS, LOCATION_PRESETS, STEEL_ARCHETYPES } from './engine/presets';
 import type {
+  BridgeInspectionResult,
   FireParams,
   NavTab,
   ProbeLocation,
@@ -60,6 +62,39 @@ export default function App() {
   const [seed, setSeed] = useState<number>(2026041);
   const [playheadIdx, setPlayheadIdx] = useState<number>(22);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
+  const [bridgeInspection, setBridgeInspection] = useState<BridgeInspectionResult | null>(null);
+  const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState<boolean>(false);
+
+  useEffect(() => {
+    const onQuotaExceeded = () => setGmpQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
+    return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
+  }, []);
+
+  const handleApplyBridgeToSimulator = ({
+    windPatch,
+    firePatch,
+    probePatch,
+    switchToSimulator,
+  }: {
+    windPatch: Partial<WindParams>;
+    firePatch: Partial<FireParams>;
+    probePatch?: Partial<ProbeLocation>;
+    switchToSimulator: boolean;
+  }) => {
+    if (Object.keys(windPatch).length > 0) {
+      setWindParams((prev) => ({ ...prev, ...windPatch }));
+    }
+    if (Object.keys(firePatch).length > 0) {
+      setFireParams((prev) => ({ ...prev, ...firePatch }));
+    }
+    if (probePatch && Object.keys(probePatch).length > 0) {
+      setProbe((prev) => ({ ...prev, ...probePatch }));
+    }
+    if (switchToSimulator) {
+      setActiveTab('simulator');
+    }
+  };
 
   const simulation = useMemo(
     () => runFullSimulation(windParams, fireParams, probe, ensembleCount, seed),
@@ -161,6 +196,23 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+      {gmpQuotaExceeded && (
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+          <span>
+            Google Maps Platform quota reached. If you are the app owner, visit{' '}
+            <a
+              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-semibold text-amber-950 hover:text-amber-800"
+            >
+              maps developer site
+            </a>{' '}
+            for instructions to update your account.
+          </span>
+        </div>
+      )}
+
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-8 border-b border-slate-200 bg-white px-6">
         <a
@@ -178,6 +230,7 @@ export default function App() {
           {(
             [
               { id: 'simulator', label: 'Simulator' },
+              { id: 'map', label: 'Map & Street View' },
               { id: 'screening', label: 'Design & Screening' },
               { id: 'archetypes', label: 'Archetypes & Envelopes' },
               { id: 'math', label: 'Mathematical Basis' },
@@ -226,9 +279,30 @@ export default function App() {
             onTogglePlay={() => setIsPlaying((p) => !p)}
             onReseed={() => setSeed((s) => s + 137)}
             deckMeanWindMs={simulation.deckMeanWindMs}
+            onOpenMapTab={() => setActiveTab('map')}
           />
 
           <main className="flex-1 space-y-4 overflow-x-hidden p-4 lg:p-5">
+            {bridgeInspection && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-blue-200 bg-blue-50/70 px-3.5 py-2 text-xs">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-800">
+                  <span className="font-semibold text-slate-900">
+                    Street View Profile: {bridgeInspection.bridgeType}
+                  </span>
+                  <span className="font-mono text-[11px] text-slate-600 tabular-nums">
+                    {bridgeInspection.estimatedLanes} lanes · {bridgeInspection.estimatedDeckWidthM.toFixed(1)} m deck ·{' '}
+                    {bridgeInspection.detectedElements.length} elements detected
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('map')}
+                  className="font-medium text-blue-700 hover:text-blue-900 whitespace-nowrap"
+                >
+                  Open Map & Street View →
+                </button>
+              </div>
+            )}
             {/* Workspace Toolbar: Tier Focus & View Controls */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1 rounded-md bg-slate-200/70 p-1">
@@ -440,6 +514,18 @@ export default function App() {
             </div>
           </main>
         </div>
+      )}
+
+      {activeTab === 'map' && (
+        <main className="flex-1">
+          <BridgeMapStreetView
+            windParams={windParams}
+            fireParams={fireParams}
+            inspection={bridgeInspection}
+            onInspectionChange={setBridgeInspection}
+            onApplyBridgeToSimulator={handleApplyBridgeToSimulator}
+          />
+        </main>
       )}
 
       {activeTab === 'screening' && (
