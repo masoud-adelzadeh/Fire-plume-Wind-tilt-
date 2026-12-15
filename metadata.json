@@ -1,0 +1,8 @@
+{
+  "name": "PyroWind AST",
+  "description": "Synthetic bridge wind generator, multi-tier wind-tilted fire plume simulator, and Adiabatic Surface Temperature (AST) envelope analyzer for structural steel archetypes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
